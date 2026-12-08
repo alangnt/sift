@@ -43,16 +43,23 @@ enum class SwipeDirection(val sign: Float) { Left(-1f), Right(1f) }
 @Stable
 class SwipeState {
     val offsetX = Animatable(0f)
+    val offsetY = Animatable(0f)
 
-    /** Card width, set on layout. A plain var: nothing needs to redraw when it changes. */
+    /** Card size, set on layout. Plain vars: nothing needs to redraw when they change. */
     var widthPx = 1f
+    var heightPx = 1f
 
     /** How far you must drag before letting go counts as a swipe. */
     val threshold: Float get() = widthPx / 3f
-    val isAnimating: Boolean get() = offsetX.isRunning
+    val isAnimating: Boolean get() = offsetX.isRunning || offsetY.isRunning
 
     suspend fun flyOut(direction: SwipeDirection) {
         offsetX.animateTo(direction.sign * widthPx * 1.5f, tween(durationMillis = 220))
+    }
+
+    /** "Filed into a folder": the card leaves through the top. */
+    suspend fun flyUp() {
+        offsetY.animateTo(-heightPx * 1.2f, tween(durationMillis = 220))
     }
 
     suspend fun snapBack() {
@@ -118,6 +125,7 @@ fun SwipeCard(
 
     BoxWithConstraints(modifier) {
         state.widthPx = constraints.maxWidth.toFloat()
+        state.heightPx = constraints.maxHeight.toFloat()
         val offset = state.offsetX.value
         val progress = (offset / state.threshold).coerceIn(-1f, 1f)
 
@@ -127,6 +135,7 @@ fun SwipeCard(
                 .fillMaxSize()
                 .graphicsLayer {
                     translationX = offset
+                    translationY = state.offsetY.value
                     rotationZ = offset / state.widthPx * 10f // gentle tilt, up to 10°
                 }
                 .pointerInput(photo.id) {

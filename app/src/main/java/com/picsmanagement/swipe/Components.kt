@@ -71,8 +71,8 @@ fun OutlineButton(
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier,
     ) {
-        Box(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Box(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+            Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
         }
     }
 }

@@ -1,8 +1,10 @@
 package com.picsmanagement.swipe
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
@@ -168,6 +170,8 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
     // Android shows its own "Move N items to trash?" dialog. We learn the answer here.
     var pendingTrash by remember { mutableStateOf<List<Photo>>(emptyList()) }
     val trashLauncher = rememberLauncherForActivityResult(
@@ -175,12 +179,12 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             vm.onTrashed(pendingTrash)
-            Toast.makeText(context, "Moved ${pendingTrash.size} to trash", Toast.LENGTH_SHORT).show()
+            toast("Moved ${pendingTrash.size} to trash")
         }
         pendingTrash = emptyList()
     }
 
-    fun confirmTrash() {
+    fun startTrash() {
         val photos = vm.toTrash
         if (photos.isEmpty()) return
         try {
@@ -188,8 +192,50 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
             pendingTrash = photos
             trashLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
         } catch (e: Exception) {
-            Toast.makeText(context, "Could not trash photos: ${e.message}", Toast.LENGTH_LONG).show()
+            toast("Could not trash photos: ${e.message}")
         }
+    }
+
+    // Moving files we didn't create needs the user's OK too ("Allow Photo Swipe to modify N photos?").
+    var pendingMoves by remember { mutableStateOf<List<Pair<Photo, String>>>(emptyList()) }
+    val writeLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val moves = pendingMoves
+        pendingMoves = emptyList()
+        if (result.resultCode == Activity.RESULT_OK) {
+            scope.launch {
+                val report = vm.applyMoves(moves)
+                toast(
+                    listOfNotNull(
+                        "Moved ${report.moved + report.copied} to folders",
+                        "${report.copied} copied, originals go to trash".takeIf { report.copied > 0 },
+                        "${report.failed} failed".takeIf { report.failed > 0 },
+                    ).joinToString(" · ")
+                )
+                startTrash() // then the trash, if any (including originals of copied photos)
+            }
+        }
+    }
+
+    /** APPLY: first the folder moves, then the trash. */
+    fun apply() {
+        val moves = vm.toMove
+        if (moves.isEmpty()) return startTrash()
+        try {
+            val request = MediaStore.createWriteRequest(context.contentResolver, moves.map { it.first.uri })
+            pendingMoves = moves
+            writeLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+        } catch (e: Exception) {
+            toast("Could not move photos: ${e.message}")
+        }
+    }
+
+    // "Media management" special access: lets the app skip Android's confirmation dialogs.
+    var canManageMedia by remember { mutableStateOf(canManageMedia(context)) }
+    LifecycleResumeEffect(Unit) {
+        canManageMedia = canManageMedia(context)
+        onPauseOrDispose { }
     }
 
     val current = vm.remaining.firstOrNull()
@@ -201,6 +247,29 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
             SwipeDirection.Right -> vm.keep(photo)
             SwipeDirection.Left -> vm.markForTrash(photo)
         }
+    }
+
+    var showFolders by remember { mutableStateOf(false) }
+
+    /** Picked a folder: the card leaves through the top. */
+    fun fileInto(folderPath: String) {
+        val photo = current ?: return
+        showFolders = false
+        if (swipeState.isAnimating) return
+        scope.launch {
+            swipeState.flyUp()
+            vm.markForMove(photo, folderPath)
+        }
+    }
+
+    if (showFolders && current != null) {
+        FolderSheet(
+            folders = vm.folders,
+            currentFolder = current.folder,
+            onCreate = vm::createFolder,
+            onPick = ::fileInto,
+            onDismiss = { showFolders = false },
+        )
     }
 
     /** Keep/Trash buttons: same fly-out animation as a real swipe. */
@@ -301,14 +370,19 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
             }
         }
 
-        // Keep / Trash
+        // Trash / Folder / Keep
         if (current != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlineButton(
                     "← Trash",
                     onClick = { swipeWithButton(SwipeDirection.Left) },
                     color = Palette.Danger,
                     emphasized = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlineButton(
+                    "Folder",
+                    onClick = { if (!swipeState.isAnimating) showFolders = true },
                     modifier = Modifier.weight(1f),
                 )
                 OutlineButton(
@@ -321,29 +395,53 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
             }
         }
 
-        // Confirm the trash
+        // Pending changes: nothing happens on disk until APPLY.
         val trashCount = vm.toTrash.size
-        if (trashCount > 0) {
+        val moveCount = vm.toMove.size
+        if (trashCount + moveCount > 0) {
             Spacer(Modifier.height(16.dp))
             Hairline()
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "$trashCount marked for trash",
+                        listOfNotNull(
+                            "$trashCount to trash".takeIf { trashCount > 0 },
+                            "$moveCount to folders".takeIf { moveCount > 0 },
+                        ).joinToString("  ·  "),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Text(
-                        "Recoverable for 30 days.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Palette.TextMuted,
-                    )
+                    if (canManageMedia) {
+                        Text(
+                            "Nothing changes until you apply.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Palette.TextMuted,
+                        )
+                    } else {
+                        Text(
+                            "Skip confirmations ↗",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Palette.Accent,
+                            modifier = Modifier.clickable {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_REQUEST_MANAGE_MEDIA,
+                                        Uri.fromParts("package", context.packageName, null),
+                                    )
+                                )
+                            },
+                        )
+                    }
                 }
-                OutlineButton("Move to trash", onClick = ::confirmTrash, color = Palette.Danger, emphasized = true)
+                OutlineButton("Apply", onClick = ::apply, color = Palette.Accent, emphasized = true)
             }
         }
     }
 }
+
+/** True if the user granted "Media management" (Android 12+): no confirmation dialogs needed. */
+private fun canManageMedia(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
 
 @Composable
 private fun DoneMessage(reviewed: Int, total: Int) {

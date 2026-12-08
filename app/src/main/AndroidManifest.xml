@@ -9,6 +9,9 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- Optional, Android 12+: "Media management" lets the app trash/move photos without a confirmation dialog.
+         The user turns it on in Settings; the app works without it. -->
+    <uses-permission android:name="android.permission.MANAGE_MEDIA" />
 
     <application
         android:allowBackup="true"
