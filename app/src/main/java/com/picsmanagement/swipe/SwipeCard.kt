@@ -3,16 +3,19 @@ package com.picsmanagement.swipe
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -27,7 +31,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
 
 val CardShape = SquareShape
@@ -59,22 +64,45 @@ class SwipeState {
 @Composable
 fun rememberSwipeState(key: Any): SwipeState = remember(key) { SwipeState() }
 
-/** Photo in a square, hairline-bordered frame. Shared by the swipe card and the card peeking behind it. */
+/**
+ * Photo in a square, hairline-bordered frame. Shared by the swipe card and the card peeking behind it.
+ *
+ * The frame takes the photo's own shape (portrait, landscape, panorama...), as big as fits in the
+ * available space. The whole picture is always visible: it is scaled down, never cropped.
+ */
 @Composable
 fun PhotoFrame(photo: Photo, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
-    Box(
-        modifier
-            .clip(CardShape)
-            .background(Palette.Surface)
-            .border(1.dp, Palette.Hairline, CardShape)
-    ) {
-        AsyncImage(
-            model = photo.uri,
-            contentDescription = null,
-            contentScale = ContentScale.Fit, // show the whole photo, you need it to decide
-            modifier = Modifier.fillMaxSize(),
-        )
-        content()
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val painter = rememberAsyncImagePainter(photo.uri)
+        val painterState by painter.state.collectAsState()
+
+        // Width / height of the decoded photo (EXIF rotation already applied). Unknown while loading.
+        val photoRatio = (painterState as? AsyncImagePainter.State.Success)
+            ?.painter?.intrinsicSize
+            ?.takeIf { it.isSpecified && it.width > 0f && it.height > 0f }
+            ?.let { it.width / it.height }
+
+        val frame = if (photoRatio == null) {
+            Modifier.fillMaxSize() // loading: no border yet, so nothing jumps
+        } else {
+            val spaceRatio = maxWidth / maxHeight
+            Modifier
+                // A photo "taller" than the space is limited by height, a "wider" one by width.
+                .aspectRatio(photoRatio, matchHeightConstraintsFirst = photoRatio < spaceRatio)
+                .clip(CardShape)
+                .background(Palette.Surface)
+                .border(1.dp, Palette.Hairline, CardShape)
+        }
+
+        Box(frame) {
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = ContentScale.Fit, // safety net: never crop, even if sizes disagree
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (photoRatio != null) content()
+        }
     }
 }
 
