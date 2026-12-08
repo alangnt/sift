@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.PhotoSwipe" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <color name="ic_launcher_background">#1E1E2E</color>
+</resources>
