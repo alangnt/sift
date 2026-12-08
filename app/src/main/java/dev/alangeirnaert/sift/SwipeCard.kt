@@ -1,4 +1,4 @@
-package com.picsmanagement.swipe
+package dev.alangeirnaert.sift
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring

@@ -1,4 +1,4 @@
-package com.picsmanagement.swipe
+package dev.alangeirnaert.sift
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface

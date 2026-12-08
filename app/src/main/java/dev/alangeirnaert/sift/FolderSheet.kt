@@ -1,4 +1,4 @@
-package com.picsmanagement.swipe
+package dev.alangeirnaert.sift
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

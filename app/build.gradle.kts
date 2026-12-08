@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.picsmanagement.swipe"
+    namespace = "dev.alangeirnaert.sift"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "com.picsmanagement.swipe"
+        applicationId = "dev.alangeirnaert.sift"
         minSdk = 30 // Android 11: needed for MediaStore.createTrashRequest
         targetSdk = 36
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.picsmanagement.swipe
+package dev.alangeirnaert.sift
 
 import android.content.ContentResolver
 import android.content.ContentUris
