@@ -9,11 +9,12 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -81,7 +81,7 @@ fun PhotoSwipeApp(vm: PhotoViewModel = viewModel()) {
         if (access == MediaAccess.None) {
             PermissionScreen(onGrant = askForAccess)
         } else {
-            SwipeScreen(vm, partialAccess = access == MediaAccess.Partial, onAllowAll = askForAccess)
+            MainScreen(vm, partialAccess = access == MediaAccess.Partial, onAllowAll = askForAccess)
         }
     }
 }
@@ -163,10 +163,13 @@ private fun LegendRow(arrow: String, gesture: String, action: String, color: Col
     }
 }
 
-// ---------------------------------------------------------------- swipe
+// ---------------------------------------------------------------- main
 
+private enum class Tab { All, Folders }
+
+/** Header, ALL / FOLDERS tabs, and the APPLY footer shared by both tabs. */
 @Composable
-private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: () -> Unit) {
+private fun MainScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -238,49 +241,11 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
         onPauseOrDispose { }
     }
 
-    val current = vm.remaining.firstOrNull()
-    val next = vm.remaining.getOrNull(1)
-    val swipeState = rememberSwipeState(current?.id ?: -1L)
-
-    fun decide(photo: Photo, direction: SwipeDirection) {
-        when (direction) {
-            SwipeDirection.Right -> vm.keep(photo)
-            SwipeDirection.Left -> vm.markForTrash(photo)
-        }
-    }
-
-    var showFolders by remember { mutableStateOf(false) }
-
-    /** Picked a folder: the card leaves through the top. */
-    fun fileInto(folderPath: String) {
-        val photo = current ?: return
-        showFolders = false
-        if (swipeState.isAnimating) return
-        scope.launch {
-            swipeState.flyUp()
-            vm.markForMove(photo, folderPath)
-        }
-    }
-
-    if (showFolders && current != null) {
-        FolderSheet(
-            folders = vm.folders,
-            currentFolder = current.folder,
-            onCreate = vm::createFolder,
-            onPick = ::fileInto,
-            onDismiss = { showFolders = false },
-        )
-    }
-
-    /** Keep/Trash buttons: same fly-out animation as a real swipe. */
-    fun swipeWithButton(direction: SwipeDirection) {
-        val photo = current ?: return
-        if (swipeState.isAnimating) return // ignore double taps
-        scope.launch {
-            swipeState.flyOut(direction)
-            decide(photo, direction)
-        }
-    }
+    // Navigation: which tab, and which folder is open inside FOLDERS. Survives rotation.
+    var tab by rememberSaveable { mutableStateOf(Tab.All) }
+    var openFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = tab == Tab.Folders && openFolder != null) { openFolder = null }
+    BackHandler(enabled = tab == Tab.Folders && openFolder == null) { tab = Tab.All }
 
     Column(Modifier.fillMaxSize()) {
         // Header
@@ -288,22 +253,17 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
             Wordmark(Modifier.weight(1f))
             OutlineButton("↶ Undo", onClick = vm::undo, enabled = vm.canUndo)
         }
+        Spacer(Modifier.height(12.dp))
 
-        // Progress
-        val total = vm.photos.size
-        val reviewed = vm.reviewedCount
-        Spacer(Modifier.height(20.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("01", "Review", Modifier.weight(1f))
-            Text(
-                "${reviewed.toString().padStart(total.toString().length, '0')} / $total  ·  " +
-                    "${if (total == 0) 0 else reviewed * 100 / total}% COMPLETE",
-                style = MaterialTheme.typography.labelSmall,
-                color = Palette.TextMuted,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        ProgressLine(if (total == 0) 0f else reviewed / total.toFloat())
+        Tabs(
+            titles = listOf("All · ${vm.remaining.size}", "Folders · ${vm.folderSummaries.size}"),
+            selected = tab.ordinal,
+            onSelect = { index ->
+                val picked = Tab.entries[index]
+                if (picked == Tab.Folders && tab == Tab.Folders) openFolder = null // tap again = back to list
+                tab = picked
+            },
+        )
 
         if (partialAccess) {
             Spacer(Modifier.height(12.dp))
@@ -331,110 +291,71 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
             }
         }
 
-        // Card stack
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(vertical = 20.dp),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.weight(1f)) {
+            val folder = openFolder
             when {
-                !vm.hasLoaded -> Text("Loading photos…", color = Palette.TextMuted, style = MaterialTheme.typography.bodyMedium)
-
-                current == null -> DoneMessage(reviewed = reviewed, total = total)
-
-                else -> {
-                    if (next != null) {
-                        // The next photo waits behind, slightly smaller and dimmed.
-                        PhotoFrame(
-                            photo = next,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    scaleX = 0.94f
-                                    scaleY = 0.94f
-                                    alpha = 0.35f
-                                },
-                        )
-                    }
-                    key(current.id) {
-                        SwipeCard(
-                            photo = current,
-                            state = swipeState,
-                            onSwiped = { direction -> decide(current, direction) },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
+                !vm.hasLoaded -> Text(
+                    "Loading photos…",
+                    color = Palette.TextMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+                tab == Tab.All -> ReviewPane(vm, folder = null)
+                folder != null -> key(folder) { ReviewPane(vm, folder = folder, onBack = { openFolder = null }) }
+                else -> FoldersPane(vm.folderSummaries, onOpen = { openFolder = it })
             }
         }
 
-        // Trash / Folder / Keep
-        if (current != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlineButton(
-                    "← Trash",
-                    onClick = { swipeWithButton(SwipeDirection.Left) },
-                    color = Palette.Danger,
-                    emphasized = true,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlineButton(
-                    "Folder",
-                    onClick = { if (!swipeState.isAnimating) showFolders = true },
-                    modifier = Modifier.weight(1f),
-                )
-                OutlineButton(
-                    "Keep →",
-                    onClick = { swipeWithButton(SwipeDirection.Right) },
-                    color = Palette.Accent,
-                    emphasized = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+        PendingFooter(
+            trashCount = vm.toTrash.size,
+            moveCount = vm.toMove.size,
+            canManageMedia = canManageMedia,
+            onApply = ::apply,
+        )
+    }
+}
 
-        // Pending changes: nothing happens on disk until APPLY.
-        val trashCount = vm.toTrash.size
-        val moveCount = vm.toMove.size
-        if (trashCount + moveCount > 0) {
-            Spacer(Modifier.height(16.dp))
-            Hairline()
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+/** Pending changes: nothing happens on disk until APPLY. Hidden when nothing is pending. */
+@Composable
+private fun PendingFooter(trashCount: Int, moveCount: Int, canManageMedia: Boolean, onApply: () -> Unit) {
+    if (trashCount + moveCount == 0) return
+    val context = LocalContext.current
+    Column {
+        Spacer(Modifier.height(16.dp))
+        Hairline()
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    listOfNotNull(
+                        "$trashCount to trash".takeIf { trashCount > 0 },
+                        "$moveCount to folders".takeIf { moveCount > 0 },
+                    ).joinToString("  ·  "),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (canManageMedia) {
                     Text(
-                        listOfNotNull(
-                            "$trashCount to trash".takeIf { trashCount > 0 },
-                            "$moveCount to folders".takeIf { moveCount > 0 },
-                        ).joinToString("  ·  "),
-                        style = MaterialTheme.typography.bodyMedium,
+                        "Nothing changes until you apply.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Palette.TextMuted,
                     )
-                    if (canManageMedia) {
-                        Text(
-                            "Nothing changes until you apply.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Palette.TextMuted,
-                        )
-                    } else {
-                        Text(
-                            "Skip confirmations ↗",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Palette.Accent,
-                            modifier = Modifier.clickable {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_REQUEST_MANAGE_MEDIA,
-                                        Uri.fromParts("package", context.packageName, null),
-                                    )
+                } else {
+                    Text(
+                        "Skip confirmations ↗",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Palette.Accent,
+                        modifier = Modifier.clickable {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_MANAGE_MEDIA,
+                                    Uri.fromParts("package", context.packageName, null),
                                 )
-                            },
-                        )
-                    }
+                            )
+                        },
+                    )
                 }
-                OutlineButton("Apply", onClick = ::apply, color = Palette.Accent, emphasized = true)
             }
+            OutlineButton("Apply", onClick = onApply, color = Palette.Accent, emphasized = true)
         }
     }
 }
@@ -442,29 +363,3 @@ private fun SwipeScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: 
 /** True if the user granted "Media management" (Android 12+): no confirmation dialogs needed. */
 private fun canManageMedia(context: Context): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
-
-@Composable
-private fun DoneMessage(reviewed: Int, total: Int) {
-    Column(Modifier.fillMaxWidth()) {
-        SectionLabel("02", "Done")
-        Spacer(Modifier.height(12.dp))
-        if (total == 0) {
-            Text("No photos found.", style = MaterialTheme.typography.displaySmall)
-        } else {
-            Text(
-                buildAnnotatedString {
-                    append("All ")
-                    withStyle(SpanStyle(color = Palette.Accent)) { append("caught up") }
-                    append(".")
-                },
-                style = MaterialTheme.typography.displaySmall,
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "$reviewed of $total photos reviewed.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.TextMuted,
-            )
-        }
-    }
-}

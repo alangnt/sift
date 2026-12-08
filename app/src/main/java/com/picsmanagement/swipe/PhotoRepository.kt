@@ -20,7 +20,12 @@ data class Folder(val path: String, val count: Int) {
     val name: String get() = folderName(path)
 }
 
-fun folderName(path: String): String = path.trimEnd('/').substringAfterLast('/')
+/** A folder as seen in the FOLDERS tab: how many photos, how many still to review, and a cover. */
+data class FolderSummary(val path: String, val total: Int, val remaining: Int, val cover: Photo) {
+    val name: String get() = folderName(path)
+}
+
+fun folderName(path: String): String = path.trimEnd('/').substringAfterLast('/').ifEmpty { "Storage root" }
 
 /** Android only lets apps put pictures under these top-level folders. */
 fun isPictureFolder(path: String): Boolean = path.startsWith("DCIM/") || path.startsWith("Pictures/")

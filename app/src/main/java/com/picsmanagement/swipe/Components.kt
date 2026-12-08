@@ -2,6 +2,8 @@ package com.picsmanagement.swipe
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,5 +94,37 @@ fun ProgressLine(progress: Float, modifier: Modifier = Modifier) {
                 .height(2.dp)
                 .background(Palette.Accent)
         )
+    }
+}
+
+/** Text tabs: selected one in full color with a 2dp accent underline. */
+@Composable
+fun Tabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row {
+            titles.forEachIndexed { index, title ->
+                val isSelected = index == selected
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clickable { onSelect(index) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        title.uppercase(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSelected) Palette.Text else Palette.TextMuted,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(if (isSelected) Palette.Accent else Color.Transparent)
+                    )
+                }
+            }
+        }
+        Hairline()
     }
 }

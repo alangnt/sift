@@ -67,6 +67,14 @@ class PhotoViewModel(app: Application) : AndroidViewModel(app) {
         recent + (all - recent.toSet()).sortedBy { it.name.lowercase() }
     }
 
+    /** Every folder that has photos, most recently used first (photos are newest first). */
+    val folderSummaries: List<FolderSummary> by derivedStateOf {
+        val left = remaining.groupingBy { it.folder }.eachCount()
+        photos.groupBy { it.folder }.map { (path, list) ->
+            FolderSummary(path, total = list.size, remaining = left[path] ?: 0, cover = list.first())
+        }
+    }
+
     val reviewedCount: Int get() = history.size
     val canUndo: Boolean get() = history.isNotEmpty()
 
