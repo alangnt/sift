@@ -25,13 +25,10 @@ import androidx.compose.ui.unit.sp
 /** Everything is square. */
 val SquareShape = RectangleShape
 
-/** "PHOTO SWIPE", two-tone. */
+/** "SIFT", in the accent color. */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
-    Row(modifier) {
-        Text("PHOTO", color = Palette.Accent, fontFamily = PlexMono, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-        Text(" SWIPE", color = Palette.Text, fontFamily = PlexMono, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-    }
+    Text("SIFT", modifier, color = Palette.Accent, fontFamily = PlexMono, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
 }
 
 /** Small uppercase label, e.g. "01 / REVIEW". */

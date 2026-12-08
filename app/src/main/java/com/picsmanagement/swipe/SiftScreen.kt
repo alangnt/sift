@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 
 /** Top of the app: asks for photo access, then shows the swipe screen. */
 @Composable
-fun PhotoSwipeApp(vm: PhotoViewModel = viewModel()) {
+fun SiftApp(vm: PhotoViewModel = viewModel()) {
     val context = LocalContext.current
     var access by remember { mutableStateOf(MediaAccess.current(context)) }
 
@@ -199,7 +199,7 @@ private fun MainScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: (
         }
     }
 
-    // Moving files we didn't create needs the user's OK too ("Allow Photo Swipe to modify N photos?").
+    // Moving files we didn't create needs the user's OK too ("Allow Sift to modify N photos?").
     var pendingMoves by remember { mutableStateOf<List<Pair<Photo, String>>>(emptyList()) }
     val writeLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()

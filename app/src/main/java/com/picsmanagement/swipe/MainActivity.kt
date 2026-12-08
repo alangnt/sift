@@ -7,7 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 
-/** The app's single screen. Everything visible is built in Compose, starting at [PhotoSwipeApp]. */
+/** The app's single screen. Everything visible is built in Compose, starting at [SiftApp]. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -17,8 +17,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
-            PhotoSwipeTheme {
-                PhotoSwipeApp()
+            SiftTheme {
+                SiftApp()
             }
         }
     }

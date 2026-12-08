@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "pics-management"
+rootProject.name = "sift"
 include(":app")

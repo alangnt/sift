@@ -73,7 +73,7 @@ private val AppColors = darkColorScheme(
 )
 
 @Composable
-fun PhotoSwipeTheme(content: @Composable () -> Unit) {
+fun SiftTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = AppColors, typography = AppTypography) {
         Surface(Modifier.fillMaxSize(), color = Palette.Background, content = content)
     }
