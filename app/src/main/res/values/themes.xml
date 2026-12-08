@@ -1,7 +1,9 @@
 <resources>
-    <style name="Theme.PhotoSwipe" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-    </style>
+    <color name="background">#0D1A21</color>
+    <color name="ic_launcher_background">#0D1A21</color>
 
-    <color name="ic_launcher_background">#1E1E2E</color>
+    <style name="Theme.PhotoSwipe" parent="android:Theme.Material.NoActionBar">
+        <!-- Same color as the Compose background: no flash on launch. -->
+        <item name="android:windowBackground">@color/background</item>
+    </style>
 </resources>

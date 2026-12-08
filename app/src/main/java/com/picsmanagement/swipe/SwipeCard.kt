@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -31,8 +30,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 
-val KeepGreen = Color(0xFF43A047)
-val TrashRed = Color(0xFFE53935)
+val CardShape = SquareShape
 
 enum class SwipeDirection(val sign: Float) { Left(-1f), Right(1f) }
 
@@ -40,6 +38,7 @@ enum class SwipeDirection(val sign: Float) { Left(-1f), Right(1f) }
 @Stable
 class SwipeState {
     val offsetX = Animatable(0f)
+
     /** Card width, set on layout. A plain var: nothing needs to redraw when it changes. */
     var widthPx = 1f
 
@@ -60,6 +59,25 @@ class SwipeState {
 @Composable
 fun rememberSwipeState(key: Any): SwipeState = remember(key) { SwipeState() }
 
+/** Photo in a square, hairline-bordered frame. Shared by the swipe card and the card peeking behind it. */
+@Composable
+fun PhotoFrame(photo: Photo, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
+    Box(
+        modifier
+            .clip(CardShape)
+            .background(Palette.Surface)
+            .border(1.dp, Palette.Hairline, CardShape)
+    ) {
+        AsyncImage(
+            model = photo.uri,
+            contentDescription = null,
+            contentScale = ContentScale.Fit, // show the whole photo, you need it to decide
+            modifier = Modifier.fillMaxSize(),
+        )
+        content()
+    }
+}
+
 @Composable
 fun SwipeCard(
     photo: Photo,
@@ -75,12 +93,13 @@ fun SwipeCard(
         val offset = state.offsetX.value
         val progress = (offset / state.threshold).coerceIn(-1f, 1f)
 
-        Box(
-            Modifier
+        PhotoFrame(
+            photo = photo,
+            modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     translationX = offset
-                    rotationZ = offset / state.widthPx * 15f // tilt up to 15°
+                    rotationZ = offset / state.widthPx * 10f // gentle tilt, up to 10°
                 }
                 .pointerInput(photo.id) {
                     detectHorizontalDragGestures(
@@ -106,30 +125,23 @@ fun SwipeCard(
                         },
                         onDragCancel = { scope.launch { state.snapBack() } },
                     )
-                }
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF111111)),
+                },
         ) {
-            AsyncImage(
-                model = photo.uri,
-                contentDescription = null,
-                contentScale = ContentScale.Fit, // show the whole photo, you need it to decide
-                modifier = Modifier.fillMaxSize(),
-            )
-
             // Labels fade in as you drag.
-            SwipeLabel(
-                text = "KEEP",
-                color = KeepGreen,
-                alpha = progress.coerceAtLeast(0f),
-                modifier = Modifier.align(Alignment.TopStart),
-            )
-            SwipeLabel(
-                text = "TRASH",
-                color = TrashRed,
-                alpha = (-progress).coerceAtLeast(0f),
-                modifier = Modifier.align(Alignment.TopEnd),
-            )
+            Box(Modifier.fillMaxSize()) {
+                SwipeLabel(
+                    text = "KEEP",
+                    color = Palette.Accent,
+                    alpha = progress.coerceAtLeast(0f),
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+                SwipeLabel(
+                    text = "TRASH",
+                    color = Palette.Danger,
+                    alpha = (-progress).coerceAtLeast(0f),
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
+            }
         }
     }
 }
@@ -140,13 +152,15 @@ private fun SwipeLabel(text: String, color: Color, alpha: Float, modifier: Modif
     Text(
         text = text,
         color = color,
-        fontSize = 32.sp,
-        fontWeight = FontWeight.Black,
+        fontFamily = PlexMono,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 2.sp,
         modifier = modifier
-            .padding(24.dp)
+            .padding(16.dp)
             .graphicsLayer { this.alpha = alpha }
-            .border(4.dp, color, RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .background(Palette.Background.copy(alpha = 0.75f), SquareShape)
+            .border(1.dp, color.copy(alpha = 0.7f), SquareShape)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     )
 }
