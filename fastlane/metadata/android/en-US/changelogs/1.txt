@@ -1,0 +1,1 @@
+First release: swipe to sort photos into Keep, Trash or folders, with everything reversible until you tap Apply.

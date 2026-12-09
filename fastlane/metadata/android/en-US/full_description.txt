@@ -1,0 +1,14 @@
+Sift clears out your photo library one swipe at a time.
+
+Each photo appears as a card: swipe right to keep it, swipe left to trash
+it, or file it into a folder. Buttons do the same thing if you'd rather tap.
+
+Nothing changes on your phone until you tap Apply, so you can undo any
+decision before then. A footer counts what's pending, and photos go to
+Android's trash instead of being deleted, so a wrong swipe isn't permanent.
+
+The Folders tab lists every folder with photos, so you can sort one folder
+at a time — camera roll, WhatsApp, screenshots and the rest. On Android 14
+and newer you can share only some photos with the app.
+
+Sift has no internet permission: your photos never leave the phone.
