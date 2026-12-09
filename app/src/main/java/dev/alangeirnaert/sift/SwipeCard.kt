@@ -5,13 +5,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -28,9 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
@@ -72,7 +70,7 @@ class SwipeState {
 fun rememberSwipeState(key: Any): SwipeState = remember(key) { SwipeState() }
 
 /**
- * Photo in a square, hairline-bordered frame. Shared by the swipe card and the card peeking behind it.
+ * Photo in a square, borderless frame. Shared by the swipe card and the card peeking behind it.
  *
  * The frame takes the photo's own shape (portrait, landscape, panorama...), as big as fits in the
  * available space. The whole picture is always visible: it is scaled down, never cropped.
@@ -90,7 +88,7 @@ fun PhotoFrame(photo: Photo, modifier: Modifier = Modifier, content: @Composable
             ?.let { it.width / it.height }
 
         val frame = if (photoRatio == null) {
-            Modifier.fillMaxSize() // loading: no border yet, so nothing jumps
+            Modifier.fillMaxSize() // loading: no frame yet, so nothing jumps
         } else {
             val spaceRatio = maxWidth / maxHeight
             Modifier
@@ -98,7 +96,6 @@ fun PhotoFrame(photo: Photo, modifier: Modifier = Modifier, content: @Composable
                 .aspectRatio(photoRatio, matchHeightConstraintsFirst = photoRatio < spaceRatio)
                 .clip(CardShape)
                 .background(Palette.Surface)
-                .border(1.dp, Palette.Hairline, CardShape)
         }
 
         Box(frame) {
@@ -136,7 +133,7 @@ fun SwipeCard(
                 .graphicsLayer {
                     translationX = offset
                     translationY = state.offsetY.value
-                    rotationZ = offset / state.widthPx * 10f // gentle tilt, up to 10°
+                    rotationZ = offset / state.widthPx * 4f // a slight tilt, up to 4°
                 }
                 .pointerInput(photo.id) {
                     detectHorizontalDragGestures(
@@ -167,13 +164,13 @@ fun SwipeCard(
             // Labels fade in as you drag.
             Box(Modifier.fillMaxSize()) {
                 SwipeLabel(
-                    text = "KEEP",
+                    text = "Keep",
                     color = Palette.Accent,
                     alpha = progress.coerceAtLeast(0f),
                     modifier = Modifier.align(Alignment.TopStart),
                 )
                 SwipeLabel(
-                    text = "TRASH",
+                    text = "Trash",
                     color = Palette.Danger,
                     alpha = (-progress).coerceAtLeast(0f),
                     modifier = Modifier.align(Alignment.TopEnd),
@@ -183,21 +180,18 @@ fun SwipeCard(
     }
 }
 
+/** Solid block in [color] with paper text, like a rubber stamp in the photo's corner. */
 @Composable
 private fun SwipeLabel(text: String, color: Color, alpha: Float, modifier: Modifier = Modifier) {
     if (alpha <= 0f) return
     Text(
         text = text,
-        color = color,
-        fontFamily = PlexMono,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 2.sp,
+        color = Palette.Background,
+        style = MaterialTheme.typography.headlineSmall,
         modifier = modifier
-            .padding(16.dp)
+            .padding(14.dp)
             .graphicsLayer { this.alpha = alpha }
-            .background(Palette.Background.copy(alpha = 0.75f), SquareShape)
-            .border(1.dp, color.copy(alpha = 0.7f), SquareShape)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .background(color, SquareShape)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
     )
 }

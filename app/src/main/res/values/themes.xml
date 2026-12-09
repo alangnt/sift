@@ -1,8 +1,8 @@
 <resources>
-    <color name="background">#0D1A21</color>
-    <color name="ic_launcher_background">#0D1A21</color>
+    <color name="background">#F4F4F1</color>
+    <color name="ic_launcher_background">#F4F4F1</color>
 
-    <style name="Theme.Sift" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Sift" parent="android:Theme.Material.Light.NoActionBar">
         <!-- Same color as the Compose background: no flash on launch. -->
         <item name="android:windowBackground">@color/background</item>
     </style>

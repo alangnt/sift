@@ -1,7 +1,6 @@
 package dev.alangeirnaert.sift
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,10 +30,10 @@ fun FoldersPane(folders: List<FolderSummary>, onOpen: (String) -> Unit) {
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel("02", "Folders", Modifier.weight(1f))
-            Text("${folders.size} FOLDERS", style = MaterialTheme.typography.labelSmall, color = Palette.TextMuted)
+            Text("${folders.size}", style = MaterialTheme.typography.labelMedium, color = Palette.TextMuted)
         }
-        Spacer(Modifier.height(10.dp))
-        Hairline()
+        Spacer(Modifier.height(12.dp))
+        Rule()
         LazyColumn(Modifier.weight(1f)) {
             items(folders, key = { it.path }) { folder ->
                 FolderBrowseRow(folder, onClick = { onOpen(folder.path) })
@@ -60,15 +59,14 @@ private fun FolderBrowseRow(folder: FolderSummary, onClick: () -> Unit) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(52.dp)
-                .background(Palette.Surface)
-                .border(1.dp, Palette.Hairline),
+                .size(56.dp)
+                .background(Palette.Surface),
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 folder.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleSmall,
                 color = if (done) Palette.TextMuted else Palette.Text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -84,11 +82,11 @@ private fun FolderBrowseRow(folder: FolderSummary, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                if (done) "DONE" else "${folder.remaining} LEFT",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (done) Palette.TextMuted else Palette.Accent,
+                if (done) "Done" else "${folder.remaining} left",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (done) Palette.TextMuted else Palette.Text,
             )
-            Text("${folder.total}", style = MaterialTheme.typography.labelSmall, color = Palette.TextMuted)
+            Text("of ${folder.total}", style = MaterialTheme.typography.labelSmall, color = Palette.TextMuted)
         }
     }
 }

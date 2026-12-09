@@ -1,5 +1,6 @@
 package dev.alangeirnaert.sift
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -57,12 +58,12 @@ fun FolderSheet(
         shape = SquareShape,
         containerColor = Palette.Background,
         contentColor = Palette.Text,
-        scrimColor = Palette.Background.copy(alpha = 0.7f),
-        dragHandle = { Box(Modifier.padding(vertical = 12.dp).width(32.dp).height(2.dp).border(1.dp, Palette.Hairline)) },
+        scrimColor = Palette.Text.copy(alpha = 0.45f),
+        dragHandle = { Box(Modifier.padding(vertical = 14.dp).width(32.dp).height(2.dp).background(Palette.Text)) },
     ) {
         Column(Modifier.padding(horizontal = 20.dp)) {
-            SectionLabel("02", "Move to folder")
-            Spacer(Modifier.height(16.dp))
+            Text("Move to folder", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(20.dp))
 
             NewFolderField(onCreate = { name ->
                 val path = onCreate(name)
@@ -71,7 +72,7 @@ fun FolderSheet(
             })
 
             Spacer(Modifier.height(20.dp))
-            Hairline()
+            Rule()
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(folders, key = { it.path }) { folder ->
                     FolderRow(folder, isCurrent = folder.path == currentFolder, onClick = { onPick(folder.path) })
@@ -97,15 +98,15 @@ private fun NewFolderField(onCreate: (String) -> Boolean) {
             state = name,
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = Palette.Text),
-            cursorBrush = SolidColor(Palette.Accent),
+            cursorBrush = SolidColor(Palette.Text),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             onKeyboardAction = { submit() },
             modifier = Modifier.weight(1f),
             decorator = { field ->
                 Box(
                     Modifier
-                        .border(1.dp, if (error) Palette.Danger else Palette.Hairline, SquareShape)
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .border(1.dp, if (error) Palette.Danger else Palette.Text, SquareShape)
+                        .padding(horizontal = 14.dp, vertical = 14.dp)
                 ) {
                     if (name.text.isEmpty()) {
                         Text("New folder name", style = MaterialTheme.typography.bodyMedium, color = Palette.TextMuted)
@@ -115,7 +116,7 @@ private fun NewFolderField(onCreate: (String) -> Boolean) {
             },
         )
         Spacer(Modifier.width(8.dp))
-        OutlineButton("Create", onClick = submit, color = Palette.Accent, emphasized = true, enabled = name.text.isNotBlank())
+        FlatButton("Create", onClick = submit, filled = true, enabled = name.text.isNotBlank())
     }
     Text(
         if (error) "That name can't be used." else "Created in Pictures/",
@@ -137,15 +138,15 @@ private fun FolderRow(folder: Folder, isCurrent: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 folder.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleSmall,
                 color = if (isCurrent) Palette.TextMuted else Palette.Text,
             )
             Text(folder.path.trimEnd('/'), style = MaterialTheme.typography.bodySmall, color = Palette.TextMuted)
         }
         Text(
-            if (isCurrent) "CURRENT" else if (folder.count == 0) "NEW" else folder.count.toString(),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (folder.count == 0 && !isCurrent) Palette.Accent else Palette.TextMuted,
+            if (isCurrent) "Current" else if (folder.count == 0) "New" else folder.count.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (folder.count == 0 && !isCurrent) Palette.Text else Palette.TextMuted,
         )
     }
 }

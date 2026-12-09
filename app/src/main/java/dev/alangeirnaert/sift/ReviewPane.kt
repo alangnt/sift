@@ -96,9 +96,9 @@ fun ReviewPane(vm: PhotoViewModel, folder: String?, onBack: (() -> Unit)? = null
         Spacer(Modifier.height(16.dp))
         if (folder != null && onBack != null) {
             Text(
-                "← FOLDERS",
-                style = MaterialTheme.typography.labelSmall,
-                color = Palette.Accent,
+                "←  Folders",
+                style = MaterialTheme.typography.labelMedium,
+                color = Palette.TextMuted,
                 modifier = Modifier
                     .clickable(onClick = onBack)
                     .padding(vertical = 6.dp),
@@ -111,17 +111,20 @@ fun ReviewPane(vm: PhotoViewModel, folder: String?, onBack: (() -> Unit)? = null
             } else {
                 Text(
                     folderName(folder),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
             }
             Text(
-                "${reviewed.toString().padStart(total.toString().length, '0')} / $total  ·  " +
-                    "${if (total == 0) 0 else reviewed * 100 / total}% COMPLETE",
-                style = MaterialTheme.typography.labelSmall,
-                color = Palette.TextMuted,
+                buildAnnotatedString {
+                    append("$reviewed")
+                    withStyle(SpanStyle(color = Palette.TextMuted)) {
+                        append(" / $total   ${if (total == 0) 0 else reviewed * 100 / total}%")
+                    }
+                },
+                style = MaterialTheme.typography.labelMedium,
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -147,7 +150,7 @@ fun ReviewPane(vm: PhotoViewModel, folder: String?, onBack: (() -> Unit)? = null
                             .graphicsLayer {
                                 scaleX = 0.94f
                                 scaleY = 0.94f
-                                alpha = 0.35f
+                                alpha = 0.25f
                             },
                     )
                 }
@@ -165,23 +168,20 @@ fun ReviewPane(vm: PhotoViewModel, folder: String?, onBack: (() -> Unit)? = null
         // Trash / Folder / Keep
         if (current != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlineButton(
-                    "← Trash",
+                FlatButton(
+                    "←  Trash",
                     onClick = { swipeWithButton(SwipeDirection.Left) },
-                    color = Palette.Danger,
-                    emphasized = true,
                     modifier = Modifier.weight(1f),
                 )
-                OutlineButton(
-                    "Folder",
+                FlatButton(
+                    "Folder  ↑",
                     onClick = { if (!swipeState.isAnimating) showFolders = true },
                     modifier = Modifier.weight(1f),
                 )
-                OutlineButton(
-                    "Keep →",
+                FlatButton(
+                    "Keep  →",
                     onClick = { swipeWithButton(SwipeDirection.Right) },
-                    color = Palette.Accent,
-                    emphasized = true,
+                    filled = true,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -192,23 +192,22 @@ fun ReviewPane(vm: PhotoViewModel, folder: String?, onBack: (() -> Unit)? = null
 @Composable
 private fun DoneMessage(reviewed: Int, total: Int, inFolder: Boolean) {
     Column(Modifier.fillMaxWidth()) {
-        SectionLabel("--", "Done")
-        Spacer(Modifier.height(12.dp))
+        SectionLabel("—", "Done")
+        Spacer(Modifier.height(16.dp))
         if (total == 0) {
             Text(
                 if (inFolder) "This folder is empty." else "No photos found.",
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displayMedium,
             )
         } else {
             Text(
                 buildAnnotatedString {
-                    append("All ")
-                    withStyle(SpanStyle(color = Palette.Accent)) { append("caught up") }
-                    append(".")
+                    append("All caught up.\n")
+                    withStyle(SpanStyle(color = Palette.TextMuted)) { append("Nothing left to sort.") }
                 },
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displayMedium,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(20.dp))
             Text(
                 "$reviewed of $total photos reviewed${if (inFolder) " in this folder" else ""}.",
                 style = MaterialTheme.typography.bodyMedium,

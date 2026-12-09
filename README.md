@@ -44,4 +44,4 @@ Kotlin and Jetpack Compose (Material 3), with [Coil](https://coil-kt.github.io/c
 
 ## License
 
-The bundled IBM Plex Mono font is licensed under the [SIL Open Font License](licenses/IBM-Plex-Mono-OFL.txt).
+The bundled Inter font is licensed under the [SIL Open Font License](licenses/Inter-OFL.txt).

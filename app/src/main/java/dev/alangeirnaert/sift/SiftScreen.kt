@@ -96,41 +96,39 @@ private fun PermissionScreen(onGrant: () -> Unit) {
         Spacer(Modifier.weight(1f))
 
         SectionLabel("00", "Setup")
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             buildAnnotatedString {
-                append("Sort your photos, ")
-                withStyle(SpanStyle(color = Palette.Accent)) { append("one swipe") }
-                append(" at a time.")
+                append("Sort your photos.\n")
+                withStyle(SpanStyle(color = Palette.TextMuted)) { append("One swipe at a time.") }
             },
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.displayMedium,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
         Text(
             "Nothing leaves your gallery until you confirm. Trashed photos stay recoverable for 30 days.",
             style = MaterialTheme.typography.bodyMedium,
             color = Palette.TextMuted,
         )
 
-        Spacer(Modifier.height(28.dp))
-        Hairline()
+        Spacer(Modifier.height(32.dp))
+        Rule()
         LegendRow(arrow = "←", gesture = "Swipe left", action = "Trash", color = Palette.Danger)
         Hairline()
         LegendRow(arrow = "→", gesture = "Swipe right", action = "Keep", color = Palette.Accent)
-        Hairline()
+        Rule()
 
         Spacer(Modifier.weight(1f))
-        OutlineButton(
-            "Allow access to photos →",
+        FlatButton(
+            "Allow access to photos  →",
             onClick = onGrant,
-            color = Palette.Accent,
-            emphasized = true,
+            filled = true,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(4.dp))
         Text(
             // If the user refused twice, Android stops showing the dialog: Settings is the only way.
-            "OPEN APP SETTINGS",
+            "Open app settings",
             style = MaterialTheme.typography.labelLarge,
             color = Palette.TextMuted,
             modifier = Modifier
@@ -153,13 +151,13 @@ private fun LegendRow(arrow: String, gesture: String, action: String, color: Col
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 14.dp),
+            .padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(arrow, color = color, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(20.dp))
         Text(gesture, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(action.uppercase(), color = color, style = MaterialTheme.typography.labelSmall)
+        Text(action, color = color, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -251,12 +249,12 @@ private fun MainScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: (
         // Header
         Row(verticalAlignment = Alignment.CenterVertically) {
             Wordmark(Modifier.weight(1f))
-            OutlineButton("↶ Undo", onClick = vm::undo, enabled = vm.canUndo)
+            TextAction("Undo", onClick = vm::undo, enabled = vm.canUndo)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         Tabs(
-            titles = listOf("All · ${vm.remaining.size}", "Folders · ${vm.folderSummaries.size}"),
+            items = listOf(TabItem("All", vm.remaining.size), TabItem("Folders", vm.folderSummaries.size)),
             selected = tab.ordinal,
             onSelect = { index ->
                 val picked = Tab.entries[index]
@@ -281,9 +279,9 @@ private fun MainScreen(vm: PhotoViewModel, partialAccess: Boolean, onAllowAll: (
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "CHANGE ↗",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Palette.Accent,
+                    "Change  ↗",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Palette.Text,
                     modifier = Modifier
                         .clickable(onClick = onAllowAll)
                         .padding(14.dp),
@@ -322,7 +320,7 @@ private fun PendingFooter(trashCount: Int, moveCount: Int, canManageMedia: Boole
     val context = LocalContext.current
     Column {
         Spacer(Modifier.height(16.dp))
-        Hairline()
+        Rule()
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -331,7 +329,7 @@ private fun PendingFooter(trashCount: Int, moveCount: Int, canManageMedia: Boole
                         "$trashCount to trash".takeIf { trashCount > 0 },
                         "$moveCount to folders".takeIf { moveCount > 0 },
                     ).joinToString("  ·  "),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.titleSmall,
                 )
                 if (canManageMedia) {
                     Text(
@@ -341,9 +339,9 @@ private fun PendingFooter(trashCount: Int, moveCount: Int, canManageMedia: Boole
                     )
                 } else {
                     Text(
-                        "Skip confirmations ↗",
+                        "Skip confirmations  ↗",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Palette.Accent,
+                        color = Palette.TextMuted,
                         modifier = Modifier.clickable {
                             context.startActivity(
                                 Intent(
@@ -355,7 +353,7 @@ private fun PendingFooter(trashCount: Int, moveCount: Int, canManageMedia: Boole
                     )
                 }
             }
-            OutlineButton("Apply", onClick = onApply, color = Palette.Accent, emphasized = true)
+            FlatButton("Apply", onClick = onApply, filled = true)
         }
     }
 }
