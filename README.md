@@ -5,6 +5,10 @@ Sift is an Android app for clearing out your photo library one swipe at a time.
 Each photo appears as a card: **swipe right to keep it** or **swipe left to trash it**. You can also file it into a folder.
 Nothing changes on your phone until you tap **Apply**, so you can undo any decision before then.
 
+<p align="center">
+  <img src="docs/screenshot.jpg" alt="Sift sorting the Facebook folder: a photo card with Trash, Folder and Keep buttons below it" width="320">
+</p>
+
 ## Features
 
 - **Swipe to sort.** Keep, trash or file each photo. Buttons do the same thing if you'd rather tap.
